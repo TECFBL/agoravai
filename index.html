@@ -4215,14 +4215,25 @@
       }
     }
 
-    async function carregarEstadoDaPlanilha() {
+        async function carregarEstadoDaPlanilha() {
       try {
         if (typeof atualizarIndicadorStatusNuvem === 'function') {
           atualizarIndicadorStatusNuvem('Carregando dados da planilha...', 'salvando');
         }
 
-        const resposta = await fetch(URL_PLANILHA_NUVEM);
-        const dados = await resposta.json();
+        const urlComCacheBust = URL_PLANILHA_NUVEM + "?t=" + Date.now();
+        const resposta = await fetch(urlComCacheBust, {
+          method: 'GET',
+          redirect: 'follow'
+        });
+
+        const texto = await resposta.text();
+        let dados = {};
+        try {
+          dados = JSON.parse(texto);
+        } catch (e) {
+          console.warn("Resposta inicial não era JSON válido, reiniciando banco:", texto);
+        }
 
         if (dados && typeof dados === 'object' && Object.keys(dados).length > 0 && dados.turmas) {
           appState = Object.assign(clonarObjeto(DEFAULT_STATE), dados);
@@ -4241,7 +4252,7 @@
           atualizarIndicadorStatusNuvem('Conectado à Planilha Google', 'conectado');
         }
       } catch (erro) {
-        console.error('Erro ao carregar da planilha:', erro);
+        console.error('Erro detalhado ao carregar da planilha:', erro);
         if (typeof atualizarIndicadorStatusNuvem === 'function') {
           atualizarIndicadorStatusNuvem('Falha ao ler Planilha Google', 'erro');
         }
