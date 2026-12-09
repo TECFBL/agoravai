@@ -4215,7 +4215,7 @@
       }
     }
 
-        async function carregarEstadoDaPlanilha() {
+            async function carregarEstadoDaPlanilha() {
       try {
         if (typeof atualizarIndicadorStatusNuvem === 'function') {
           atualizarIndicadorStatusNuvem('Carregando dados da planilha...', 'salvando');
@@ -4251,6 +4251,14 @@
         if (typeof atualizarIndicadorStatusNuvem === 'function') {
           atualizarIndicadorStatusNuvem('Conectado à Planilha Google', 'conectado');
         }
+      } catch (erro) {
+        console.error('Erro detalhado ao carregar da planilha:', erro);
+        if (typeof atualizarIndicadorStatusNuvem === 'function') {
+          atualizarIndicadorStatusNuvem('Falha ao ler Planilha Google', 'erro');
+        }
+      }
+    }
+
       } catch (erro) {
         console.error('Erro detalhado ao carregar da planilha:', erro);
         if (typeof atualizarIndicadorStatusNuvem === 'function') {
