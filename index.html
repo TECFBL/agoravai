@@ -4269,6 +4269,91 @@
       }
     }, 3000);
 
+       // =========================================================================
+    // CONEXÃO DIRETA COM GOOGLE SHEETS (APPS SCRIPT)
+    // =========================================================================
+    const URL_PLANILHA_NUVEM = "https://google.com";
+    let timerSalvamentoPlanilha = null;
+    let ultimoEstadoJsonSalvo = "";
+
+    async function enviarEstadoParaPlanilha() {
+      try {
+        const estadoAtualJson = JSON.stringify(appState);
+        if (estadoAtualJson === ultimoEstadoJsonSalvo) return;
+
+        if (typeof atualizarIndicadorStatusNuvem === 'function') {
+          atualizarIndicadorStatusNuvem('Salvando na planilha...', 'salvando');
+        }
+
+        await fetch(URL_PLANILHA_NUVEM, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: estadoAtualJson
+        });
+
+        ultimoEstadoJsonSalvo = estadoAtualJson;
+        const horaAgora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        if (typeof atualizarIndicadorStatusNuvem === 'function') {
+          atualizarIndicadorStatusNuvem(`Salvo na planilha às ${horaAgora}`, 'conectado');
+        }
+      } catch (erro) {
+        console.error('Erro ao salvar na planilha:', erro);
+        if (typeof atualizarIndicadorStatusNuvem === 'function') {
+          atualizarIndicadorStatusNuvem('Erro ao salvar na nuvem', 'erro');
+        }
+      }
+    }
+
+    async function carregarEstadoDaPlanilha() {
+      try {
+        if (typeof atualizarIndicadorStatusNuvem === 'function') {
+          atualizarIndicadorStatusNuvem('Carregando dados da planilha...', 'salvando');
+        }
+
+        const resposta = await fetch(URL_PLANILHA_NUVEM);
+        const dados = await resposta.json();
+
+        if (dados && typeof dados === 'object' && Object.keys(dados).length > 0 && dados.turmas) {
+          appState = Object.assign(clonarObjeto(DEFAULT_STATE), dados);
+          ultimoEstadoJsonSalvo = JSON.stringify(appState);
+          sincronizarSelectsSalas();
+          atualizarIconeBloqueio();
+          atualizarTudoTela();
+        } else {
+          await enviarEstadoParaPlanilha();
+        }
+
+        const uidEl = document.getElementById('textoUserIdCompleto');
+        if (uidEl) uidEl.textContent = 'Google Sheets Conectado';
+
+        if (typeof atualizarIndicadorStatusNuvem === 'function') {
+          atualizarIndicadorStatusNuvem('Conectado à Planilha Google', 'conectado');
+        }
+      } catch (erro) {
+        console.error('Erro ao carregar da planilha:', erro);
+        if (typeof atualizarIndicadorStatusNuvem === 'function') {
+          atualizarIndicadorStatusNuvem('Falha ao ler Planilha Google', 'erro');
+        }
+      }
+    }
+
+    window.forcarSincronizacaoNuvem = async function () {
+      await enviarEstadoParaPlanilha();
+    };
+
+    window.flushTodasPendenciasNuvem = function () {
+      enviarEstadoParaPlanilha();
+    };
+
+    setInterval(() => {
+      const atual = JSON.stringify(appState);
+      if (ultimoEstadoJsonSalvo && atual !== ultimoEstadoJsonSalvo) {
+        clearTimeout(timerSalvamentoPlanilha);
+        timerSalvamentoPlanilha = setTimeout(enviarEstadoParaPlanilha, 1500);
+      }
+    }, 3000);
+
     window.addEventListener('DOMContentLoaded', async function () {
       appState = clonarObjeto(DEFAULT_STATE);
       sincronizarSelectsSalas();
@@ -4282,3 +4367,4 @@
   </script>
 </body>
 </html>
+
